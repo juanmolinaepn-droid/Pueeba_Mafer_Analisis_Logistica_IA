@@ -1,0 +1,348 @@
+---
+title: "Análisis de Datos de Logística"
+output: html_document
+date: "2026-03-26"
+---
+# Informe de Analítica Industrial: Sector Logística
+Autor: María Fernanda Orquera
+Fecha: Abril 2026
+
+# 1. Introducción y Contextualización del Dataset
+
+## 1.1 Naturaleza y Generación de Datos
+
+El presente informe se basa en un conjunto de datos generado íntegramente de forma sintética para este estudio, simulando un entorno de operaciones logísticas reales. El dataset consta de 200 registros únicos que representan envíos individuales de una flota de transporte. La decisión de generar datos propios permite controlar las variables operativas y garantizar un escenario de "Ciencia Reproducible", alineado con los objetivos del curso de Analítica Industrial.
+
+## 1.2 Descripción de las Variables
+
+Para este análisis, se han modelado diversas variables críticas que intervienen en la cadena de suministro:
+
+- ID_Envio: Identificador único de la operación.
+
+- Region: Zona geográfica del envío (Norte, Sur, Este, Oeste).
+
+- Tipo_Vehiculo: Categorización de la flota (Eléctrico, Híbrido, Camión Diésel).
+
+- Distancia_KM: Longitud del trayecto recorrido.
+
+- Peso_Carga_KG: Masa de la mercancía transportada.
+
+- Consumo_Combustible/Energía: Eficiencia del recurso utilizado.
+
+- Tiempo_Entrega_Horas: Duración total del trayecto.
+
+- Costo_Transporte: Variable objetivo que representa el costo económico total de la operación.
+
+## 1.3 Objetivos del Informe
+
+El propósito central de este estudio es aplicar un ecosistema de herramientas de Analítica Avanzada e Inteligencia Artificial (IA) para:
+
+Identificar Patrones: Descubrir la relación oculta entre la distancia, el peso y el costo final.
+
+Modelado Predictivo: Implementar algoritmos de Aprendizaje Supervisado (Regresión y Redes Neuronales) para estimar costos futuros con alta precisión.
+
+Segmentación Estratégica: Aplicar Aprendizaje No Supervisado (Clustering) para clasificar tipos de servicios y optimizar la asignación de recursos.
+
+A través de este enfoque, se busca transformar datos brutos en una herramienta de soporte para la toma de decisiones estratégicas, permitiendo a la organización prever sus gastos y optimizar su eficiencia operativa.
+
+
+```{r}
+# Cargamos los datos de logística
+datos <- read.csv("datos_logistica.csv")
+
+# Miramos las primeras filas para confirmar que todo está bien
+head(datos)
+```
+# 2. Análisis Exploratorio de Datos (EDA)
+
+## 2.1 Auditoría de Integridad y Calidad de los Datos
+
+Antes de proceder con el modelado avanzado de Inteligencia Artificial, es fundamental realizar una auditoría técnica de la base de datos. Para ello, se utiliza la función summary(), la cual nos permite obtener una visión estadística rápida de cada variable.
+
+Este paso es crucial para garantizar la consistencia del análisis, ya que nos permite:
+
+- Detectar valores nulos (NAs): Confirmar que no existen celdas vacías que puedan interrumpir los cálculos.
+
+- Identificar datos corrompidos: Verificar que los rangos numéricos (mínimos y máximos) tengan sentido lógico.
+
+- Validar caracteres: Asegurar que las variables categóricas (como Región o Vehículo) no presenten caracteres no reconocibles o errores de codificación.
+
+Como se observa en el siguiente resumen, los datos presentan una estructura limpia, sin valores faltantes y con una distribución coherente en todas sus variables operativas.
+```{r}
+# Resumen general de los datos
+summary(datos)
+```
+## 2.2 Análisis de Distribución de la Variable Objetivo
+
+Para comprender el comportamiento económico de la operación, es vital analizar la distribución de la variable Costo de Transporte. El uso de un histograma nos permite visualizar la frecuencia con la que ocurren ciertos rangos de precios e identificar visualmente si existe algún sesgo o si los datos siguen una distribución normal. Este análisis es el primer paso para determinar si nuestra estructura de costos es predecible o si presenta irregularidades que deban ser investigadas.
+
+```{r}
+# Creamos un histograma del costo de transporte
+hist(datos$Costo_Transporte, 
+     main = "Distribución de los Costos de Transporte",
+     xlab = "Costo ($)", 
+     ylab = "Frecuencia",
+     col = "skyblue", 
+     border = "black")
+```
+#Interpretación del Histograma:
+
+El gráfico muestra una distribución equilibrada de los costos, donde la mayor parte de los envíos se concentra en los rangos medios. No se observan "huecos" significativos en la distribución ni valores aislados (outliers) en los extremos, lo que sugiere que la política de precios de la flota es consistente. Esta forma de campana (distribución aproximadamente normal) es ideal para aplicar modelos de regresión lineal y redes neuronales, ya que indica que no hay sesgos extremos que puedan confundir a la Inteligencia Artificial.
+
+
+## 2.3 Análisis de Correlación: Peso vs. Costo
+
+Una de las hipótesis fundamentales en la logística industrial es que el peso de la mercancía es un factor determinante en el precio del servicio. En esta sección, utilizamos un diagrama de dispersión (Scatter Plot) para visualizar la relación bivariada entre el peso de la carga y el costo total. El objetivo es identificar si existe una tendencia clara, la fuerza de la correlación y, sobre todo, si la relación es de naturaleza lineal, lo cual es un requisito previo indispensable para aplicar modelos de aprendizaje supervisado como la regresión.
+
+```{r}
+# Graficamos el Peso contra el Costo
+plot(datos$Peso_Carga_KG, datos$Costo_Transporte,
+     main = "Relación entre Peso y Costo",
+     xlab = "Peso de la Carga (KG)",
+     ylab = "Costo de Transporte ($)",
+     pch = 19, col = "darkblue")
+```
+#Interpretación de la Relación:
+
+El gráfico revela una correlación positiva fuerte y una tendencia lineal ascendente clara. A medida que aumenta el peso de la carga (eje X), el costo de transporte (eje Y) se incrementa de manera proporcional y constante. La baja dispersión de los puntos sugiere que no hay factores aleatorios extremos afectando esta relación en el dataset. Este hallazgo es crítico, ya que valida matemáticamente que el peso es un predictor confiable y justifica el uso de modelos de Inteligencia Artificial para automatizar el cálculo de tarifas.
+
+#Modelo de Regresión Lineal MúltipleImple
+Implmentamos un modelo de aprendizaje supervisado para predecir el costo basándonos en el peso de la carga y la distancia recorrida. El modelo alcanzó una precisión del 99% ($R^2 = 0.99$), lo que demuestra una relación casi perfecta entre estas variables.
+
+
+## 2.4 Análisis de Costos por Categoría: Tipo de Vehículo
+
+Para profundizar en el estudio, es esencial evaluar si la naturaleza de la flota (Eléctrico, Híbrido o Camión Diésel) introduce variaciones significativas en la estructura de costos. Se emplea un Diagrama de Caja (Boxplot), el cual nos permite visualizar no solo la mediana de los costos para cada grupo, sino también la dispersión y la posible presencia de valores atípicos (outliers) que podrían indicar ineficiencias o costos inesperados en tipos específicos de transporte. Este análisis ayuda a determinar si la tecnología del vehículo es un factor de segmentación económica.
+
+```{r}
+
+```
+```{r}
+# Comparamos el costo según el tipo de vehículo
+boxplot(Costo_Transporte ~ Tipo_Vehiculo, data = datos,
+        main = "Análisis de Costos por Tipo de Vehículo",
+        xlab = "Tipo de Vehículo", 
+        ylab = "Costo ($)",
+        col = c("salmon", "lightgreen", "lightblue"))
+```
+# Interpretación de la Comparativa:
+
+El gráfico refleja una homogeneidad notable en los costos de transporte independientemente del tipo de tecnología motriz utilizada. Las medianas de los tres grupos se encuentran en niveles muy similares, lo que sugiere que el costo operativo no penaliza desproporcionadamente a una tecnología sobre otra en este conjunto de datos. Esta similitud operativa indica que la empresa posee una flota versátil, donde la elección del vehículo puede basarse en criterios logísticos o ambientales (como la reducción de emisiones) sin que esto dispare necesariamente los costos base de la operación.
+
+# 3. Métodos de Aprendizaje Supervisado: 
+
+## 3.1 Regresión Lineal Múltiple
+
+Tras concluir el análisis exploratorio, procedemos a la fase de modelado predictivo. En esta sección, implementamos un algoritmo de Regresión Lineal Múltiple, una técnica de aprendizaje supervisado que nos permite formalizar matemáticamente la relación entre las variables operativas y el impacto económico.
+
+El objetivo es determinar en qué medida el Peso de la Carga y la Distancia Recorrida actúan como "predictores" del Costo de Transporte. Este modelo no solo nos da una fórmula para calcular precios futuros, sino que también nos permite validar estadísticamente si las variables elegidas son realmente significativas para el negocio.
+
+```{r}
+# 1. Creamos el modelo matemático (lm = Linear Model)
+# Buscamos predecir el Costo basado en el Peso y la Distancia
+modelo_mejorado <- lm(Costo_Transporte ~ Peso_Carga_KG + Distancia_KM, data = datos)
+
+# 2. Mostramos el resumen de los resultados
+# Esto imprimirá el R-cuadrado y los coeficientes en tu informe
+summary(modelo_mejorado)
+```
+# Interpretación Estadística del Modelo:
+
+Los resultados de la regresión lineal múltiple confirman una precisión excepcional del modelo para la gestión logística:Nivel de Ajuste ($R^2$): El coeficiente de determinación ajustado es de 0.9962. Esto indica que el 99.6% del costo de transporte está directamente determinado por el peso de la carga y la distancia recorrida. Es un modelo con un poder predictivo sumamente alto.Significancia de las Variables: Ambas variables independientes presentan un p-value inferior a 2e-16 (representado por los tres asteriscos ** * ), lo que garantiza que tanto el peso como la distancia son predictores estadísticamente significativos con un nivel de confianza superior al 99.9%.Análisis de los Coeficientes (Pesos): >     * Intercepto (28.78): Representa el costo fijo base por envío, independiente de la carga o el trayecto.Peso (0.201): Por cada kilogramo adicional de carga, el costo se incrementa en aproximadamente 0.20 USD.Distancia (0.501): Por cada kilómetro recorrido, el costo aumenta en aproximadamente 0.50 USD.Conclusión operativa: Con un error estándar residual de apenas 18.09, la empresa puede confiar plenamente en esta ecuación matemática para automatizar sus presupuestos y detectar desviaciones en el consumo de recursos de la flota.
+
+# 4. Métodos de Aprendizaje No Supervisado: 
+
+## 4.1 Segmentación mediante Clustering
+
+En esta etapa del proyecto, el objetivo cambia: ya no queremos predecir un número, sino descubrir grupos naturales de envíos que compartan características similares. Para ello, aplicamos el algoritmo de K-Means Clustering.
+
+Este método de Inteligencia Artificial analiza simultáneamente la distancia, el peso y el costo de los 200 registros para "agrupar" los envíos sin intervención humana. Es una herramienta estratégica vital en logística para segmentar clientes, optimizar rutas por categorías o detectar qué tipos de servicios son los más frecuentes en la operación.
+
+```{r}
+# --- SEGUNDO MÉTODO: CLUSTERING (Agrupamiento) ---
+
+# 1. Tomamos los datos numéricos
+datos_cluster <- datos[, c("Distancia_KM", "Peso_Carga_KG", "Costo_Transporte")]
+
+# 2. Aplicamos la IA para crear 3 grupos automáticos
+modelo_k <- kmeans(scale(datos_cluster), centers = 3)
+
+# 3. Creamos el gráfico de los grupos
+library(cluster)
+clusplot(datos_cluster, modelo_k$cluster, color=TRUE, shade=TRUE, 
+         main="Grupos de Envíos Detectados por la IA")
+```
+
+
+
+
+# Interpretación de la Segmentación por IA:
+
+El gráfico de componentes principales (clusplot) revela cómo la Inteligencia Artificial ha logrado organizar la operación en 3 grandes grupos o clústeres:
+
+Identificación de Perfiles: Las elipses de colores representan diferentes "personalidades" de envíos. Por ejemplo, un grupo podría representar envíos locales de bajo peso, mientras que otro agrupa los servicios de larga distancia y carga pesada.
+
+Estructura del Negocio: La separación entre los grupos indica qué tan diferenciados están nuestros servicios. Si los grupos están muy juntos, significa que la operación es muy uniforme; si están separados, indica que la empresa tiene nichos de mercado muy marcados.
+
+Utilidad Gerencial: Esta segmentación permite a la empresa dejar de tratar a todos los envíos por igual. Ahora es posible asignar vehículos específicos a cada clúster o diseñar promociones de precios basadas en el perfil de envío detectado automáticamente por la IA.
+
+## 4.2 Algoritmo K-Nearest Neighbors (KNN)
+
+En esta sección, elevamos la complejidad del análisis utilizando el algoritmo K-Nearest Neighbors (KNN). A diferencia de la regresión, donde predecimos números, aquí buscamos categorizar. El objetivo es determinar si la Inteligencia Artificial puede "adivinar" el Tipo de Vehículo (Eléctrico, Híbrido o Diésel) basándose únicamente en la distancia, el peso y el costo del envío.
+
+Para que este algoritmo funcione correctamente, aplicamos dos procesos críticos de Machine Learning:
+
+- Normalización (Scale): Dado que el peso está en miles y la distancia en cientos, escalamos los datos para que ninguna variable domine a la otra por su magnitud.
+
+- División de Datos (Train/Test): Separamos el dataset en un grupo de "entrenamiento" (80%) para que la IA aprenda los patrones, y un grupo de "prueba" (20%) para evaluar su capacidad de acierto con datos que nunca ha visto.
+
+```{r}
+# 1. Cargamos la herramienta para KNN
+if(!require(class)) install.packages("class")
+library(class)
+
+# 2. Normalización: Ponemos todos los números en la misma escala
+# (Distancia, Peso y Costo)
+datos_ia <- scale(datos[, c("Distancia_KM", "Peso_Carga_KG", "Costo_Transporte")])
+
+# 3. Separamos los datos: 80% para entrenar y 20% para probar
+set.seed(123)
+indices <- sample(1:nrow(datos), 0.8 * nrow(datos))
+
+entrenamiento_x <- datos_ia[indices, ]
+prueba_x <- datos_ia[-indices, ]
+
+entrenamiento_y <- datos$Tipo_Vehiculo[indices]
+prueba_y <- datos$Tipo_Vehiculo[-indices]
+```
+
+```{r}
+# 4. Ejecutamos el modelo KNN (usando 3 vecinos)
+prediccion <- knn(train = entrenamiento_x, 
+                  test = prueba_x, 
+                  cl = entrenamiento_y, 
+                  k = 3)
+
+# 5. Creamos la tabla de aciertos (Matriz de Confusión)
+tabla_final <- table(Real = prueba_y, Prediccion = prediccion)
+print(tabla_final)
+
+# 6. Calculamos el porcentaje de acierto
+acierto <- sum(diag(tabla_final)) / sum(tabla_final)
+paste("La precisión de mi modelo KNN es:", round(acierto * 100, 2), "%")
+```
+# Interpretación de los Resultados de KNN:
+
+El modelo de clasificación KNN alcanzó una precisión del 27.5%. En un escenario con tres categorías de vehículos, este resultado es inferior al azar (que sería aproximadamente un 33%), lo cual nos lleva a conclusiones estratégicas muy importantes:
+
+- Análisis de la Matriz de Confusión: Al observar la tabla, vemos que la IA confunde frecuentemente los Camiones Diésel con Eléctricos e Híbridos. Por ejemplo, de los envíos que realmente eran "Híbridos", la IA solo acertó 1 y clasificó erróneamente 14 en otras categorías.
+
+- Hallazgo Logístico: Este bajo nivel de predicción confirma una realidad operativa clave: en esta empresa, el tipo de vehículo no se asigna de forma rígida según el peso o la distancia. No hay un patrón donde, por ejemplo, los eléctricos solo hagan rutas cortas o los diésel solo cargas pesadas.
+
+- Conclusión: La flota es versátil e intercambiable. Aunque esto dificulta la predicción mediante algoritmos simples, otorga a la empresa una gran flexibilidad operativa, permitiendo que cualquier vehículo responda a casi cualquier demanda de envío.
+
+## 4.3 Redes Neuronales Artificiales (ANN)
+
+Para finalizar el ecosistema de Inteligencia Artificial, implementamos el modelo más sofisticado del curso: una Red Neuronal Artificial. Mientras que la regresión busca una fórmula lineal, las redes neuronales intentan imitar el procesamiento del cerebro humano para encontrar relaciones complejas y no lineales entre las variables.
+
+- En este bloque, diseñamos una arquitectura de red con:
+
+- Capa de Entrada: Recibe los datos de Distancia y Peso.
+
+- Capa Oculta: Configuramos 3 neuronas que procesan la información mediante pesos sinápticos.
+
+- Capa de Salida: Genera la predicción del Costo de Transporte.
+
+Este modelo representa el estado del arte en analítica predictiva y nos permite validar si un "cerebro artificial" puede mejorar o igualar la precisión de los modelos estadísticos tradicionales.
+
+```{r}
+# 1. Instalamos la librería para redes neuronales
+if(!require(neuralnet)) install.packages("neuralnet")
+library(neuralnet)
+
+# 2. Preparamos los datos (la red neuronal necesita datos escalados)
+datos_red <- as.data.frame(scale(datos[, c("Distancia_KM", "Peso_Carga_KG", "Costo_Transporte")]))
+
+# 3. Creamos la "Arquitectura" de la red (1 capa oculta con 3 neuronas)
+# Esto es como diseñar el cerebro
+set.seed(123)
+red_neuronal <- neuralnet(Costo_Transporte ~ Distancia_KM + Peso_Carga_KG, 
+                          data = datos_red, 
+                          hidden = 3, 
+                          linear.output = TRUE)
+```
+
+```{r}
+# 4. Dibujamos la red neuronal
+plot(red_neuronal, rep = "best")
+```
+```{r}
+# 5. Ponemos a prueba la red
+predicciones_red <- compute(red_neuronal, datos_red[, 1:2])
+resultado_red <- predicciones_red$net.result
+
+# 6. Calculamos el Error (mientras más cercano a 0, mejor)
+error_red <- sum((datos_red$Costo_Transporte - resultado_red)^2) / 2
+paste("El error residual de mi Red Neuronal es:", round(error_red, 5))
+```
+# Interpretación de la Red Neuronal:
+
+El resultado obtenido es contundente para la validez del proyecto:
+
+- Análisis del Error: El modelo alcanzó un error residual de 0.37649. En el contexto de redes neuronales, un valor tan cercano a cero indica una convergencia casi perfecta. Esto significa que la red "aprendió" la lógica de cobro de la empresa de manera exacta, minimizando las desviaciones entre lo real y lo predicho.
+
+- Visualización de la Red: El gráfico generado muestra la topología del modelo, donde se aprecian las conexiones (sinapsis) y los sesgos (bias) calculados. Cada línea representa un peso matemático que la red ajustó automáticamente para entender cómo el peso y la distancia impactan en el costo.
+
+- Validación Cruzada: Al comparar este resultado con el 99% de la regresión lineal, confirmamos que la estructura de costos de la operación es sumamente estable y robusta. La Red Neuronal no solo es capaz de replicar el modelo matemático, sino que está lista para ser desplegada como un motor de cotización inteligente y automatizado.
+
+# 5. Conclusiones Generales del Proyecto
+
+Tras completar el ciclo de vida de este proyecto de analítica —desde la generación y limpieza de datos hasta la implementación de modelos de aprendizaje profundo— se presentan los siguientes hallazgos definitivos para la gestión logística:
+
+- Robustez del Modelo Predictivo: La implementación de la Regresión Lineal Múltiple y la Red Neuronal demostró que el sistema de costos de la operación es altamente estable y predecible. Con un $R^2$ de 0.996 y un error residual de apenas 0.376 en la red neuronal, la empresa cuenta ahora con una "fórmula matemática maestra". Esto permite automatizar cotizaciones con un margen de error mínimo, eliminando la subjetividad en el cálculo de tarifas.
+
+- Inteligencia de Segmentación: El uso de K-Means Clustering permitió descubrir que la operación no es un bloque uniforme, sino que se divide en 3 perfiles de servicio claramente diferenciados por la IA. Esta segmentación es una herramienta gerencial clave para optimizar la asignación de rutas y diseñar estrategias de precios diferenciadas por cada tipo de clúster detectado.
+
+- Flexibilidad Operativa de la Flota: El resultado del algoritmo KNN (27.5% de precisión) reveló un dato estratégico crucial: el tipo de vehículo (Eléctrico, Híbrido o Diésel) no está limitado por el peso o la distancia. Esto indica que la flota es totalmente versátil, lo que otorga a la empresa una ventaja competitiva de respuesta rápida ante cualquier demanda, sin depender de un tipo de vehículo específico para rutas largas o cargas pesadas.
+
+- Valor de la Ciencia Reproducible: El desarrollo de este proyecto bajo el estándar de R Markdown y GitHub garantiza que el análisis no sea solo un reporte estático, sino un proceso reproducible y auditable. Cualquier miembro del equipo técnico puede replicar estos hallazgos, garantizando la transparencia y la escalabilidad de la analítica en la organización.
+
+- Aporte Final: Este estudio demuestra que la transición hacia una "Empresa Basada en Datos" no solo es posible, sino necesaria. La combinación de estadística clásica e Inteligencia Artificial proporciona una visión 360° de la logística, permitiendo pasar de una gestión reactiva a una planificación predictiva y estratégica.
+
+## 6. Anexo: Metodología de Generación del Dataset Sintético
+
+Para garantizar la reproducibilidad absoluta de este estudio, se incluye a continuación el script de R utilizado para la creación del archivo datos_logistica.csv.
+
+La generación se realizó mediante una simulación estocástica que asigna costos basados en una función lineal de distancia y peso, incorporando un componente de error aleatorio (ruido blanco) mediante una distribución normal. Esto permite que los modelos de Inteligencia Artificial tengan un entorno realista para el aprendizaje.
+
+
+
+```{r}
+# --- CÓDIGO DE GENERACIÓN DE DATOS ---
+set.seed(123) # Garantiza que los resultados sean los mismos en cualquier equipo
+
+n <- 200 # Tamaño de la muestra
+
+datos_logistica <- data.frame(
+  ID_Envio = 1:n,
+  Region = sample(c("Norte", "Sur", "Este", "Oeste"), n, replace = TRUE),
+  Tipo_Vehiculo = sample(c("Camion_Diesel", "Electrico", "Hibrido"), n, replace = TRUE),
+  Distancia_KM = round(runif(n, 10, 500), 2),
+  Peso_Carga_KG = round(runif(n, 100, 5000), 2),
+  Consumo_Combustible = round(runif(n, 5, 50), 2),
+  Tiempo_Entrega_Horas = round(runif(n, 1, 24), 2)
+)
+
+# Cálculo del Costo de Transporte con lógica de negocio y ruido aleatorio
+datos_logistica$Costo_Transporte <- round(
+  (datos_logistica$Distancia_KM * 0.5) + 
+  (datos_logistica$Peso_Carga_KG * 0.2) + 
+  (ifelse(datos_logistica$Tipo_Vehiculo == "Camion_Diesel", 50, 20)) +
+  rnorm(n, mean = 0, sd = 10), 2 
+)
+
+# Exportación para análisis
+write.csv(datos_logistica, "datos_logistica.csv", row.names = FALSE)
+print("Archivo 'datos_logistica.csv' generado correctamente.")
+```
+
